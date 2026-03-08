@@ -7,10 +7,12 @@ const { createMessenger } = require("./messenger");
 
 const app = express();
 const port = process.env.PORT || 3000;
+const host = process.env.HOST || "0.0.0.0";
 const rootDir = __dirname;
 const db = createDatabase();
 const messenger = createMessenger();
 
+app.set("trust proxy", 1);
 app.use(express.json());
 app.use(express.static(rootDir));
 
@@ -326,8 +328,8 @@ app.use((_req, res) => {
   res.sendFile(path.join(rootDir, "index.html"));
 });
 
-app.listen(port, () => {
-  console.log(`ReviewFlow MVP running on http://localhost:${port}`);
+app.listen(port, host, () => {
+  console.log(`ReviewFlow MVP running on http://${host}:${port}`);
   console.log(`Database mode: ${db.mode}`);
   console.log(`Supabase configured: ${Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.SUPABASE_ANON_KEY)}`);
 });

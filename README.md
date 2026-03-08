@@ -25,7 +25,10 @@ It lets an owner:
 - `data/store.json`: local fallback datastore
 - `supabase/schema.sql`: database schema for Supabase mode
 - `scripts/check-supabase-config.js`: environment readiness checker
+- `scripts/check-production-config.js`: production deployment readiness checker
 - `SUPABASE_SETUP.md`: focused Supabase activation notes
+- `DEPLOYMENT.md`: deployment guide with Render steps
+- `render.yaml`: Render Blueprint config
 
 ## Local Run
 
@@ -44,6 +47,7 @@ Open:
 npm start
 npm run dev
 npm run check:supabase
+npm run check:deploy
 ```
 
 ## Demo Login
@@ -94,6 +98,8 @@ Setup steps:
 6. Run `npm run check:supabase`.
 
 See `SUPABASE_SETUP.md` for the focused checklist.
+
+For hosting, see `DEPLOYMENT.md`. Render can import this repo directly through `render.yaml`.
 
 ## Features Implemented
 

@@ -266,6 +266,43 @@ select {
   margin-top: 44px;
 }
 
+.proof-strip,
+.benefit-grid,
+.workflow-grid,
+.pricing-grid,
+.trust-grid {
+  display: grid;
+  gap: 18px;
+}
+
+.proof-strip {
+  margin-top: 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.proof-strip article {
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 18px;
+  background: rgba(255, 250, 241, 0.62);
+  box-shadow: var(--shadow);
+}
+
+.proof-strip span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.72rem;
+}
+
+.proof-strip strong {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
 .auth-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -291,6 +328,16 @@ select {
   margin-bottom: 18px;
 }
 
+.benefit-grid,
+.workflow-grid,
+.trust-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pricing-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .feedback-grid {
   grid-template-columns: 1.1fr 0.9fr;
 }
@@ -305,6 +352,83 @@ select {
 
 .panel-heading {
   margin-bottom: 18px;
+}
+
+.benefit-card h3,
+.workflow-step h3,
+.pricing-card h3,
+.trust-card h3 {
+  margin: 0 0 10px;
+  font-family: "Space Grotesk", sans-serif;
+}
+
+.benefit-card {
+  min-height: 220px;
+}
+
+.workflow-step {
+  position: relative;
+  padding: 22px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(180deg, rgba(255, 250, 241, 0.94), rgba(246, 232, 208, 0.84));
+  box-shadow: var(--shadow);
+}
+
+.workflow-number {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  color: #fff;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+}
+
+.pricing-card {
+  display: grid;
+  gap: 16px;
+  min-height: 100%;
+}
+
+.pricing-card-featured {
+  background:
+    linear-gradient(180deg, rgba(255, 245, 231, 0.98), rgba(248, 225, 193, 0.88));
+  border-color: rgba(187, 77, 0, 0.26);
+  transform: translateY(-6px);
+}
+
+.price-line {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+
+.price-value {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.price-period {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.pricing-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.trust-card {
+  min-height: 180px;
 }
 
 .stack-form {
@@ -436,7 +560,12 @@ select:focus {
   .dashboard-grid,
   .feedback-grid,
   .metrics-grid,
-  .auth-grid {
+  .auth-grid,
+  .proof-strip,
+  .benefit-grid,
+  .workflow-grid,
+  .pricing-grid,
+  .trust-grid {
     grid-template-columns: 1fr;
   }
 
