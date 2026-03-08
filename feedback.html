@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ReviewFlow | Share Feedback</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=DM+Sans:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="feedback-body">
+    <main class="feedback-shell">
+      <section class="feedback-hero-card">
+        <p class="eyebrow">Customer feedback</p>
+        <h1 id="feedback-business-name">Loading visit details</h1>
+        <p class="feedback-lead" id="feedback-customer-copy">We are preparing your secure feedback link.</p>
+      </section>
+
+      <section class="panel feedback-standalone-panel">
+        <div id="feedback-status" class="request-preview">
+          <p class="eyebrow">Status</p>
+          <h3>Loading</h3>
+          <p class="subtle">Please wait while your review request is verified.</p>
+        </div>
+
+        <form id="public-feedback-form" class="stack-form">
+          <label>
+            Rating
+            <div class="rating-row" id="public-rating-row"></div>
+          </label>
+          <label>
+            Additional feedback
+            <textarea id="public-feedback-message" rows="5" placeholder="Tell the business what went well or what needs attention."></textarea>
+          </label>
+          <button class="primary-button" type="submit">Submit feedback</button>
+        </form>
+      </section>
+    </main>
+    <script src="./feedback.js"></script>
+  </body>
+</html>

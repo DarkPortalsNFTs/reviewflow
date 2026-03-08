@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ReviewFlow | Reputation Growth for Local Businesses</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=DM+Sans:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <div class="brand-lockup">
+          <div class="brand-badge">RF</div>
+          <div>
+            <p class="eyebrow">Review routing for local businesses</p>
+            <h1>ReviewFlow</h1>
+          </div>
+        </div>
+        <nav class="topnav">
+          <a href="#overview">Overview</a>
+          <a href="#dashboard">Dashboard</a>
+          <a href="#setup">Setup</a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="auth-shell" id="auth">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Business auth</p>
+              <h2>Owner access and tenant setup</h2>
+            </div>
+            <span class="section-note" id="runtime-mode">Loading runtime configuration</span>
+          </div>
+
+          <div class="auth-grid">
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Register</p>
+                  <h3>Create a business account</h3>
+                </div>
+              </div>
+              <form id="register-form" class="stack-form">
+                <label>
+                  Business name
+                  <input type="text" name="businessName" placeholder="North Lane Studio" required />
+                </label>
+                <label>
+                  Niche
+                  <input type="text" name="niche" placeholder="Barbershop" required />
+                </label>
+                <label>
+                  Google review URL
+                  <input type="url" name="googleReviewUrl" placeholder="https://g.page/r/..." required />
+                </label>
+                <label>
+                  Full name
+                  <input type="text" name="fullName" placeholder="Jordan Owner" required />
+                </label>
+                <label>
+                  Email
+                  <input type="email" name="email" placeholder="owner@business.com" required />
+                </label>
+                <label>
+                  Password
+                  <input type="password" name="password" placeholder="At least 8 characters" required />
+                </label>
+                <button class="primary-button" type="submit">Create account</button>
+              </form>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Login</p>
+                  <h3>Sign in to manage one business</h3>
+                </div>
+              </div>
+              <form id="login-form" class="stack-form">
+                <label>
+                  Email
+                  <input type="email" name="email" value="owner@northlane.test" required />
+                </label>
+                <label>
+                  Password
+                  <input type="password" name="password" placeholder="Password" required />
+                </label>
+                <button class="primary-button" type="submit">Sign in</button>
+              </form>
+              <div class="request-preview" id="auth-status">
+                <p class="eyebrow">Session</p>
+                <h3>Signed out</h3>
+                <p class="subtle">Register a business or sign in to unlock the dashboard APIs.</p>
+              </div>
+              <button class="ghost-button" id="logout-button" type="button">Sign out</button>
+            </section>
+          </div>
+        </section>
+
+        <section class="hero" id="overview">
+          <div class="hero-copy">
+            <p class="eyebrow">Launch-ready MVP</p>
+            <h2>Turn happy customers into public reviews and unhappy ones into private feedback.</h2>
+            <p class="hero-text">
+              The owner app now uses bearer-token auth, tokenized customer review links, and expiry-aware routing.
+              Customers hit a dedicated feedback page instead of the operator dashboard.
+            </p>
+            <div class="hero-actions">
+              <button class="primary-button" data-scroll-target="dashboard">Open dashboard</button>
+              <a class="ghost-button link-button" href="/feedback?token=northlane-public-req-2">Open customer page</a>
+            </div>
+            <div class="hero-stats">
+              <article>
+                <span class="stat-value" id="hero-send-rate">0</span>
+                <span class="stat-label">Requests sent</span>
+              </article>
+              <article>
+                <span class="stat-value" id="hero-review-rate">0%</span>
+                <span class="stat-label">5-star conversion</span>
+              </article>
+              <article>
+                <span class="stat-value">72h</span>
+                <span class="stat-label">Default link lifetime</span>
+              </article>
+            </div>
+          </div>
+
+          <aside class="hero-card">
+            <p class="hero-card-label">Production path</p>
+            <h3>Supabase-ready and customer-safe</h3>
+            <ul>
+              <li>Owner auth uses bearer tokens</li>
+              <li>Public links can expire or be revoked</li>
+              <li>Supabase mode auto-activates from env vars</li>
+              <li>Customer feedback lives on its own page</li>
+            </ul>
+          </aside>
+        </section>
+
+        <section class="dashboard-section" id="dashboard">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Business dashboard</p>
+              <h2>Core operator workflow</h2>
+            </div>
+            <span class="section-note">Authenticated APIs with server-backed persistence</span>
+          </div>
+
+          <div class="metrics-grid" id="metrics-grid"></div>
+
+          <div class="dashboard-grid">
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Customer list</p>
+                  <h3>Add a customer</h3>
+                </div>
+              </div>
+
+              <form id="customer-form" class="stack-form">
+                <label>
+                  Full name
+                  <input type="text" name="name" placeholder="Jordan Miles" required />
+                </label>
+                <label>
+                  Contact channel
+                  <select name="channel">
+                    <option value="sms">SMS</option>
+                    <option value="email">Email</option>
+                  </select>
+                </label>
+                <label>
+                  Contact detail
+                  <input type="text" name="contact" placeholder="+44 7700 900123 or name@email.com" required />
+                </label>
+                <label>
+                  Recent visit
+                  <input type="text" name="service" placeholder="Skin fade and beard trim" required />
+                </label>
+                <button class="primary-button" type="submit">Save customer</button>
+              </form>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Outbound</p>
+                  <h3>Send review request</h3>
+                </div>
+              </div>
+
+              <form id="request-form" class="stack-form">
+                <label>
+                  Choose customer
+                  <select name="customerId" id="request-customer-select" required></select>
+                </label>
+                <label>
+                  Message template
+                  <textarea
+                    name="message"
+                    rows="4"
+                    required
+                  >Thanks for visiting North Lane Studio. We'd love your feedback. Rate your visit in one tap.</textarea>
+                </label>
+                <button class="primary-button" type="submit">Send request</button>
+              </form>
+
+              <div class="request-preview" id="request-preview"></div>
+            </section>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="panel panel-table">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Customers</p>
+                  <h3>Audience</h3>
+                </div>
+              </div>
+              <div id="customers-table"></div>
+            </section>
+
+            <section class="panel panel-table">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Review requests</p>
+                  <h3>Recent activity</h3>
+                </div>
+              </div>
+              <div id="requests-table"></div>
+            </section>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="panel panel-table">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Notifications</p>
+                  <h3>Private recovery alerts</h3>
+                </div>
+              </div>
+              <div id="notifications-table"></div>
+            </section>
+
+            <section class="panel panel-table">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Delivery health</p>
+                  <h3>Runtime and provider status</h3>
+                </div>
+              </div>
+              <div id="delivery-health"></div>
+            </section>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Test delivery</p>
+                  <h3>Exercise outbound integrations</h3>
+                </div>
+              </div>
+              <form id="test-delivery-form" class="stack-form">
+                <label>
+                  Delivery mode
+                  <select name="mode">
+                    <option value="review_request">Customer review request</option>
+                    <option value="owner_alert">Owner alert</option>
+                  </select>
+                </label>
+                <label>
+                  Channel
+                  <select name="channel">
+                    <option value="email">Email</option>
+                    <option value="sms">SMS</option>
+                  </select>
+                </label>
+                <label>
+                  Target address
+                  <input type="text" name="target" placeholder="name@example.com or +447700900123" required />
+                </label>
+                <button class="primary-button" type="submit">Send test</button>
+              </form>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Test result</p>
+                  <h3>Latest integration response</h3>
+                </div>
+              </div>
+              <div id="test-delivery-result" class="request-preview">
+                <p class="eyebrow">Idle</p>
+                <h3>No test sent yet</h3>
+                <p class="subtle">Use this panel to confirm branded message output and provider wiring.</p>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="dashboard-section" id="setup">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Deployment setup</p>
+              <h2>Switch this workspace to Supabase mode</h2>
+            </div>
+            <span class="section-note">The app auto-switches once all required env vars exist</span>
+          </div>
+
+          <section class="panel">
+            <div class="setup-list">
+              <p><strong>1.</strong> Create a Supabase project and run <code>supabase/schema.sql</code>.</p>
+              <p><strong>2.</strong> Set <code>SUPABASE_URL</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code>, and <code>SUPABASE_ANON_KEY</code>.</p>
+              <p><strong>3.</strong> Set <code>APP_BASE_URL</code> to your deployed domain.</p>
+              <p><strong>4.</strong> Optionally set Twilio and Resend vars for real delivery.</p>
+              <p><strong>5.</strong> Restart the server and confirm runtime mode switches from <code>local</code> to <code>supabase</code>.</p>
+            </div>
+            <div class="request-preview" id="setup-readiness"></div>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <template id="metric-card-template">
+      <article class="metric-card">
+        <p class="metric-label"></p>
+        <h3 class="metric-value"></h3>
+        <p class="metric-footnote"></p>
+      </article>
+    </template>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

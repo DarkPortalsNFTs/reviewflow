@@ -1,0 +1,93 @@
+{
+  "businesses": [
+    {
+      "id": "biz_1",
+      "name": "North Lane Studio",
+      "niche": "Barbershop",
+      "googleReviewUrl": "https://g.page/r/your-google-review-link",
+      "createdAt": "2026-03-08T17:00:00.000Z"
+    }
+  ],
+  "users": [
+    {
+      "id": "usr_1",
+      "businessId": "biz_1",
+      "authUserId": "auth_local_1",
+      "email": "owner@northlane.test",
+      "password": "demo1234",
+      "fullName": "North Lane Owner",
+      "createdAt": "2026-03-08T17:00:00.000Z"
+    }
+  ],
+  "sessions": [],
+  "customers": [
+    {
+      "id": "cus_1",
+      "businessId": "biz_1",
+      "name": "Jordan Miles",
+      "channel": "sms",
+      "contact": "+44 7700 900123",
+      "service": "Skin fade and beard trim",
+      "createdAt": "2026-03-08T17:00:00.000Z"
+    },
+    {
+      "id": "cus_2",
+      "businessId": "biz_1",
+      "name": "Avery Cole",
+      "channel": "email",
+      "contact": "avery@example.com",
+      "service": "Colour refresh and blowout",
+      "createdAt": "2026-03-08T17:10:00.000Z"
+    }
+  ],
+  "reviewRequests": [
+    {
+      "id": "req_1",
+      "businessId": "biz_1",
+      "customerId": "cus_1",
+      "publicToken": "northlane-public-req-1",
+      "publicTokenExpiresAt": "2026-03-12T17:00:00.000Z",
+      "publicTokenRevokedAt": null,
+      "message": "Thanks for visiting North Lane Studio. We'd love your feedback. Rate your visit in one tap.",
+      "status": "sent",
+      "deliveryStatus": "mock",
+      "deliveryError": null,
+      "deliveryExternalId": null,
+      "createdAt": "2026-03-08T17:00:00.000Z",
+      "rating": 5,
+      "feedback": "Quick service and a sharp finish.",
+      "route": "public",
+      "submittedAt": "2026-03-08T17:08:00.000Z"
+    },
+    {
+      "id": "req_2",
+      "businessId": "biz_1",
+      "customerId": "cus_2",
+      "publicToken": "northlane-public-req-2",
+      "publicTokenExpiresAt": "2026-03-12T17:10:00.000Z",
+      "publicTokenRevokedAt": null,
+      "message": "Thanks for visiting North Lane Studio. We'd love your feedback. Rate your visit in one tap.",
+      "status": "pending",
+      "deliveryStatus": "mock",
+      "deliveryError": null,
+      "deliveryExternalId": null,
+      "createdAt": "2026-03-08T17:10:00.000Z",
+      "rating": null,
+      "feedback": "",
+      "route": null,
+      "submittedAt": null
+    }
+  ],
+  "feedbackEvents": [
+    {
+      "id": "fb_1",
+      "reviewRequestId": "req_1",
+      "businessId": "biz_1",
+      "customerId": "cus_1",
+      "rating": 5,
+      "feedback": "Quick service and a sharp finish.",
+      "route": "public",
+      "createdAt": "2026-03-08T17:08:00.000Z"
+    }
+  ]
+}
