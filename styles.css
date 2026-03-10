@@ -681,6 +681,21 @@ select:focus {
   padding: 28px;
 }
 
+.site-footer {
+  padding: 8px 0 4px;
+  text-align: center;
+  color: var(--muted-copy);
+  font-size: 0.9rem;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.feedback-footer {
+  padding-bottom: 0;
+}
+
 @media (max-width: 720px) {
   .table-row-wide {
     grid-template-columns: 1fr;
