@@ -188,7 +188,7 @@
                 <li>Owner alerts and dashboard metrics</li>
                 <li>Web and mobile access</li>
               </ul>
-              <button class="primary-button" data-scroll-target="auth">Start with Starter</button>
+              <button class="primary-button" type="button" data-plan="starter">Start with Starter</button>
             </article>
 
             <article class="panel pricing-card pricing-card-featured">
@@ -205,7 +205,7 @@
                 <li>More operator visibility</li>
                 <li>Stronger rollout path for teams</li>
               </ul>
-              <button class="primary-button" data-scroll-target="auth">Choose Growth</button>
+              <button class="primary-button" type="button" data-plan="growth">Choose Growth</button>
             </article>
 
             <article class="panel pricing-card">
@@ -222,7 +222,7 @@
                 <li>First workflow walkthrough</li>
                 <li>Faster time to first request</li>
               </ul>
-              <button class="ghost-button" data-scroll-target="auth">Request onboarding</button>
+              <button class="ghost-button" type="button" data-plan="onboarding">Request onboarding</button>
             </article>
           </div>
         </section>
@@ -336,6 +336,12 @@
                 <h3>Signed out</h3>
                 <p class="subtle">Register a business or sign in to unlock the dashboard APIs.</p>
               </div>
+              <div class="request-preview" id="billing-status">
+                <p class="eyebrow">Billing</p>
+                <h3>No active plan</h3>
+                <p class="subtle">Sign in and choose a plan to start Stripe checkout.</p>
+              </div>
+              <button class="ghost-button" id="billing-portal-button" type="button" disabled>Manage billing</button>
               <button class="ghost-button" id="logout-button" type="button">Sign out</button>
             </section>
           </div>
@@ -504,27 +510,11 @@
           </div>
         </section>
 
-        <section class="dashboard-section" id="setup">
-          <div class="section-heading">
-            <div>
-              <p class="eyebrow">Deployment setup</p>
-              <h2>Switch this workspace to Supabase mode</h2>
-            </div>
-            <span class="section-note">The app auto-switches once all required env vars exist</span>
-          </div>
-
-          <section class="panel">
-            <div class="setup-list">
-              <p><strong>1.</strong> Create a Supabase project and run <code>supabase/schema.sql</code>.</p>
-              <p><strong>2.</strong> Set <code>SUPABASE_URL</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code>, and <code>SUPABASE_ANON_KEY</code>.</p>
-              <p><strong>3.</strong> Set <code>APP_BASE_URL</code> to your deployed domain.</p>
-              <p><strong>4.</strong> Optionally set Twilio and Resend vars for real delivery.</p>
-              <p><strong>5.</strong> Restart the server and confirm runtime mode switches from <code>local</code> to <code>supabase</code>.</p>
-            </div>
-            <div class="request-preview" id="setup-readiness"></div>
-          </section>
-        </section>
       </main>
+
+      <footer class="site-footer">
+        <p>Copyright (c) 2026 Lee Evans. All rights reserved.</p>
+      </footer>
     </div>
 
     <template id="metric-card-template">

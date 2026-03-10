@@ -1,4 +1,5 @@
 const authStorageKey = "reviewflow-owner-session";
+const checkoutStatus = new URLSearchParams(window.location.search).get("checkout");
 
 const state = {
   config: null,
@@ -29,6 +30,8 @@ const els = {
   loginForm: document.querySelector("#login-form"),
   logoutButton: document.querySelector("#logout-button"),
   authStatus: document.querySelector("#auth-status"),
+  billingStatus: document.querySelector("#billing-status"),
+  billingPortalButton: document.querySelector("#billing-portal-button"),
   runtimeMode: document.querySelector("#runtime-mode"),
   setupReadiness: document.querySelector("#setup-readiness"),
 };
@@ -37,6 +40,7 @@ bootstrap();
 
 async function bootstrap() {
   bindScrollButtons();
+  bindPlanButtons();
   bindForms();
   await loadConfig();
   await restoreSession();
@@ -67,6 +71,7 @@ async function loadConfig() {
     `Auth: ${state.config.authMode}`,
     `Tokens: ${state.config.tokenHours}h`,
     `Supabase: ${state.config.supabaseConfigured ? "ready" : "pending"}`,
+    `Billing: ${state.config.billing?.enabled ? "stripe" : "off"}`,
   ];
   els.runtimeMode.textContent = deliveryLabels.join(" • ");
 }
@@ -108,6 +113,33 @@ function bindScrollButtons() {
   document.querySelectorAll("[data-scroll-target]").forEach((button) => {
     button.addEventListener("click", () => {
       document.getElementById(button.dataset.scrollTarget)?.scrollIntoView({ behavior: "smooth" });
+    });
+  });
+}
+
+function bindPlanButtons() {
+  document.querySelectorAll("[data-plan]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const planCode = button.dataset.plan;
+      if (!state.session) {
+        document.getElementById("auth")?.scrollIntoView({ behavior: "smooth" });
+        renderBillingStatus("Sign in first to start checkout.");
+        return;
+      }
+
+      try {
+        button.disabled = true;
+        const payload = await postJson(
+          "/api/billing/checkout-session",
+          { plan: planCode },
+          { auth: true }
+        );
+        window.location.assign(payload.checkoutUrl);
+      } catch (error) {
+        renderBillingStatus(error.message || "Unable to start checkout.");
+      } finally {
+        button.disabled = false;
+      }
     });
   });
 }
@@ -155,6 +187,15 @@ function bindForms() {
     state.business = null;
     renderSession();
     renderSignedOutState();
+  });
+
+  els.billingPortalButton.addEventListener("click", async () => {
+    try {
+      const payload = await postJson("/api/billing/portal-session", {}, { auth: true });
+      window.location.assign(payload.portalUrl);
+    } catch (error) {
+      renderBillingStatus(error.message || "Unable to open billing portal.");
+    }
   });
 
   els.customerForm.addEventListener("submit", async (event) => {
@@ -254,6 +295,7 @@ function buildHeaders(options) {
 
 function render() {
   renderSession();
+  renderBillingStatus();
   renderMetrics();
   renderCustomers();
   renderRequests();
@@ -270,13 +312,57 @@ function renderSession() {
       <h3>Signed out</h3>
       <p class="subtle">Register a business or sign in to unlock the dashboard APIs.</p>
     `;
+    els.billingPortalButton.disabled = true;
     return;
   }
 
   els.authStatus.innerHTML = `
     <p class="eyebrow">Session</p>
-    <h3>${state.session.fullName}</h3>
-    <p class="subtle">${state.session.email} • ${state.business.name} • ${state.business.niche}</p>
+    <h3>${escapeHtml(state.session.fullName)}</h3>
+    <p class="subtle">${escapeHtml(state.session.email)} • ${escapeHtml(state.business.name)} • ${escapeHtml(state.business.niche)}</p>
+  `;
+  els.billingPortalButton.disabled = !state.business.billing?.stripeCustomerId;
+}
+
+function renderBillingStatus(message) {
+  const billingConfig = state.config?.billing;
+  const billing = state.business?.billing;
+
+  if (!state.session || !state.business) {
+    els.billingStatus.innerHTML = `
+      <p class="eyebrow">Billing</p>
+      <h3>No active plan</h3>
+      <p class="subtle">${message || "Sign in and choose a plan to start Stripe checkout."}</p>
+    `;
+    return;
+  }
+
+  if (!billingConfig?.enabled) {
+    els.billingStatus.innerHTML = `
+      <p class="eyebrow">Billing</p>
+      <h3>Stripe not configured</h3>
+      <p class="subtle">${message || "Add Stripe keys and price IDs on the server to activate paid plans."}</p>
+    `;
+    return;
+  }
+
+  const status = billing?.subscriptionStatus || "inactive";
+  const plan = billing?.subscriptionPlan ? formatPlanName(billing.subscriptionPlan) : "No subscription linked yet";
+  const periodEnd = billing?.subscriptionCurrentPeriodEnd
+    ? `Renews or ends ${formatDate(billing.subscriptionCurrentPeriodEnd)}`
+    : "No renewal date available yet";
+  const checkoutCopy =
+    checkoutStatus === "success"
+      ? "Checkout completed. Stripe will confirm the subscription by webhook."
+      : checkoutStatus === "cancelled"
+        ? "Checkout was cancelled. You can try again from any pricing card."
+        : message || periodEnd;
+
+  els.billingStatus.innerHTML = `
+    <p class="eyebrow">Billing</p>
+    <h3>${capitalize(status)}</h3>
+    <p class="subtle">${escapeHtml(plan)}</p>
+    <p class="subtle">${escapeHtml(checkoutCopy)}</p>
   `;
 }
 
@@ -294,6 +380,7 @@ function renderSignedOutState() {
   els.requestCustomerSelect.innerHTML = "";
   els.requestPreview.innerHTML = "<p>Sign in to preview outbound review requests.</p>";
   renderSetupReadiness();
+  renderBillingStatus();
 }
 
 function renderMetrics() {
@@ -333,13 +420,13 @@ function renderCustomers() {
   const rows = state.customers.map((customer) => `
     <article class="table-row">
       <div>
-        <strong>${customer.name}</strong>
-        <p class="subtle">${customer.service}</p>
+        <strong>${escapeHtml(customer.name)}</strong>
+        <p class="subtle">${escapeHtml(customer.service)}</p>
       </div>
       <div>
-        <span class="status-chip ${customer.channel === "sms" ? "sent" : "pending"}">${customer.channel.toUpperCase()}</span>
+        <span class="status-chip ${customer.channel === "sms" ? "sent" : "pending"}">${escapeHtml(customer.channel.toUpperCase())}</span>
       </div>
-      <div class="subtle">${customer.contact}</div>
+      <div class="subtle">${escapeHtml(customer.contact)}</div>
     </article>
   `).join("");
 
@@ -364,21 +451,21 @@ function renderRequests() {
     return `
       <article class="table-row table-row-wide">
         <div>
-          <strong>${customer?.name || "Unknown customer"}</strong>
+          <strong>${escapeHtml(customer?.name || "Unknown customer")}</strong>
           <p class="subtle">${formatDate(request.createdAt)}</p>
           <p class="subtle">Expires ${formatDate(request.publicTokenExpiresAt)}</p>
         </div>
         <div>
-          <span class="status-chip ${request.deliveryStatus === "sent" ? "sent" : "pending"}">${request.deliveryStatus}</span>
+          <span class="status-chip ${request.deliveryStatus === "sent" ? "sent" : "pending"}">${escapeHtml(request.deliveryStatus)}</span>
           <p class="subtle">${revoked}</p>
         </div>
         <div>
           ${routeLabel}
-          <p class="subtle token-wrap">Token: ${request.publicToken}</p>
+          <p class="subtle token-wrap">Token: ${escapeHtml(request.publicToken)}</p>
         </div>
         <div class="action-row">
-          <button class="ghost-button small-button" type="button" data-action="refresh-link" data-request-id="${request.id}">Refresh link</button>
-          <button class="ghost-button small-button" type="button" data-action="revoke-link" data-request-id="${request.id}">Revoke link</button>
+          <button class="ghost-button small-button" type="button" data-action="refresh-link" data-request-id="${escapeAttribute(request.id)}">Refresh link</button>
+          <button class="ghost-button small-button" type="button" data-action="revoke-link" data-request-id="${escapeAttribute(request.id)}">Revoke link</button>
         </div>
       </article>
     `;
@@ -410,13 +497,13 @@ function renderNotifications() {
       return `
         <article class="table-row">
           <div>
-            <strong>${customer?.name || "Unknown customer"}</strong>
+            <strong>${escapeHtml(customer?.name || "Unknown customer")}</strong>
             <p class="subtle">${formatDate(event.createdAt)}</p>
           </div>
           <div>
             <span class="result-pill private">${event.rating}/5</span>
           </div>
-          <div class="subtle">${event.feedback || "No written feedback provided."}</div>
+          <div class="subtle">${escapeHtml(event.feedback || "No written feedback provided.")}</div>
         </article>
       `;
     })
@@ -431,6 +518,7 @@ function renderDeliveryHealth() {
   const queuedCount = state.reviewRequests.filter((request) => request.deliveryStatus === "queued").length;
   const runtimeRows = [
     ["Supabase", state.config?.supabaseConfigured ? "Ready" : "Pending env vars"],
+    ["Stripe billing", state.config?.billing?.enabled ? "Configured" : "Off"],
     ["Customer email", state.config?.emailEnabled ? "Configured" : "Mock mode"],
     ["Customer SMS", state.config?.smsEnabled ? "Configured" : "Mock mode"],
     ["Owner alert SMS", state.config?.ownerAlertSmsEnabled ? "Configured" : "Off"],
@@ -453,6 +541,10 @@ function renderDeliveryHealth() {
 }
 
 function renderSetupReadiness() {
+  if (!els.setupReadiness) {
+    return;
+  }
+
   const missing = state.config?.missingRequiredEnv || [];
   if (!missing.length) {
     els.setupReadiness.innerHTML = `
@@ -474,15 +566,18 @@ function renderTestDeliveryResult(payload) {
   const details = JSON.stringify(payload.delivery || payload.deliveries || payload, null, 2);
   els.testDeliveryResult.innerHTML = `
     <p class="eyebrow">Latest test</p>
-    <h3>${payload.mode} via ${payload.channel}</h3>
-    <p class="subtle">Target: ${payload.target}</p>
+    <h3>${escapeHtml(payload.mode)} via ${escapeHtml(payload.channel)}</h3>
+    <p class="subtle">Target: ${escapeHtml(payload.target)}</p>
     <pre class="json-preview">${escapeHtml(details)}</pre>
   `;
 }
 
 function renderRequestSelects() {
   const customerOptions = state.customers
-    .map((customer) => `<option value="${customer.id}">${customer.name} • ${customer.channel.toUpperCase()}</option>`)
+    .map(
+      (customer) =>
+        `<option value="${escapeAttribute(customer.id)}">${escapeHtml(customer.name)} • ${escapeHtml(customer.channel.toUpperCase())}</option>`
+    )
     .join("");
   els.requestCustomerSelect.innerHTML = customerOptions;
 }
@@ -497,8 +592,8 @@ function renderPreview() {
 
   els.requestPreview.innerHTML = `
     <p class="eyebrow">Preview</p>
-    <h3>${customer.name}</h3>
-    <p class="subtle">Review request will be sent by ${customer.channel.toUpperCase()} after their ${customer.service.toLowerCase()}.</p>
+    <h3>${escapeHtml(customer.name)}</h3>
+    <p class="subtle">Review request will be sent by ${escapeHtml(customer.channel.toUpperCase())} after their ${escapeHtml(customer.service.toLowerCase())}.</p>
   `;
 }
 
@@ -526,10 +621,30 @@ function formatDate(value) {
 }
 
 function escapeHtml(value) {
-  return value
+  return String(value)
     .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
+}
+
+function escapeAttribute(value) {
+  return escapeHtml(value);
+}
+
+function capitalize(value) {
+  if (!value) {
+    return "";
+  }
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function formatPlanName(value) {
+  return value
+    .split(/[_-]+/)
+    .map((part) => capitalize(part))
+    .join(" ");
 }
 
 els.requestCustomerSelect?.addEventListener("change", renderPreview);
