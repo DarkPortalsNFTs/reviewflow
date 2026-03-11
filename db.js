@@ -69,6 +69,13 @@ function createLocalAdapter() {
           name: businessName.trim(),
           niche: niche.trim(),
           googleReviewUrl: googleReviewUrl.trim(),
+          billingCustomerId: null,
+          billingSubscriptionId: null,
+          billingEmail: normalizedEmail,
+          subscriptionStatus: "inactive",
+          subscriptionPlan: null,
+          subscriptionCurrentPeriodEnd: null,
+          trialStartedAt: null,
           createdAt: new Date().toISOString(),
         };
 
@@ -96,7 +103,7 @@ function createLocalAdapter() {
           accessToken,
           refreshToken: null,
           user: sanitizeLocalUser(user),
-          business,
+          business: mapBusiness(business),
         };
       });
     },
@@ -122,7 +129,7 @@ function createLocalAdapter() {
           accessToken,
           refreshToken: null,
           user: sanitizeLocalUser(user),
-          business,
+          business: mapBusiness(business),
         };
       });
     },
@@ -142,8 +149,14 @@ function createLocalAdapter() {
 
       return {
         user: sanitizeLocalUser(user),
-        business,
+        business: mapBusiness(business),
       };
+    },
+
+    async getBusinessById(businessId) {
+      const store = readLocalStore();
+      const business = store.businesses.find((entry) => entry.id === businessId) || null;
+      return business ? mapBusiness(business) : null;
     },
 
     async revokeOwnerSession(accessToken) {
@@ -155,7 +168,7 @@ function createLocalAdapter() {
     async getBootstrap(businessId) {
       const store = readLocalStore();
       return {
-        business: store.businesses.find((entry) => entry.id === businessId) || null,
+        business: mapBusiness(store.businesses.find((entry) => entry.id === businessId) || null),
         customers: store.customers.filter((entry) => entry.businessId === businessId),
         reviewRequests: store.reviewRequests.filter((entry) => entry.businessId === businessId),
         feedbackEvents: store.feedbackEvents.filter((entry) => entry.businessId === businessId),
@@ -167,6 +180,44 @@ function createLocalAdapter() {
       return store.users
         .filter((entry) => entry.businessId === businessId)
         .map(sanitizeLocalUser);
+    },
+
+    async getBusinessByBillingCustomerId(billingCustomerId) {
+      const store = readLocalStore();
+      const business =
+        store.businesses.find(
+          (entry) => (entry.billingCustomerId ?? entry.stripeCustomerId ?? null) === billingCustomerId
+        ) || null;
+      return business ? mapBusiness(business) : null;
+    },
+
+    async getBusinessByBillingSubscriptionId(billingSubscriptionId) {
+      const store = readLocalStore();
+      const business =
+        store.businesses.find(
+          (entry) => (entry.billingSubscriptionId ?? entry.stripeSubscriptionId ?? null) === billingSubscriptionId
+        ) || null;
+      return business ? mapBusiness(business) : null;
+    },
+
+    async updateBusinessBilling(businessId, payload) {
+      return withLocalStore((store) => {
+        const business = store.businesses.find((entry) => entry.id === businessId);
+        if (!business) {
+          throw new Error("business_not_found");
+        }
+        business.billingCustomerId =
+          payload.billingCustomerId ?? business.billingCustomerId ?? business.stripeCustomerId ?? null;
+        business.billingSubscriptionId = payload.billingSubscriptionId ?? null;
+        business.billingEmail = payload.billingEmail ?? business.billingEmail ?? null;
+        business.subscriptionStatus = payload.subscriptionStatus ?? business.subscriptionStatus ?? "inactive";
+        business.subscriptionPlan = payload.subscriptionPlan ?? null;
+        business.subscriptionCurrentPeriodEnd = payload.subscriptionCurrentPeriodEnd ?? null;
+        business.trialStartedAt = payload.trialStartedAt ?? business.trialStartedAt ?? null;
+        delete business.stripeCustomerId;
+        delete business.stripeSubscriptionId;
+        return mapBusiness(business);
+      });
     },
 
     async createCustomer(businessId, payload) {
@@ -315,6 +366,8 @@ function createLocalAdapter() {
 
 function createSupabaseAdapter(clients) {
   const { admin, publicClient } = clients;
+  const businessSelect =
+    "id, name, niche, google_review_url, billing_customer_id, billing_subscription_id, stripe_customer_id, stripe_subscription_id, billing_email, subscription_status, subscription_plan, subscription_current_period_end, trial_started_at, created_at";
 
   async function selectOne(query) {
     const { data, error } = await query.single();
@@ -361,9 +414,12 @@ function createSupabaseAdapter(clients) {
           name: businessName.trim(),
           niche: niche.trim(),
           google_review_url: googleReviewUrl.trim(),
+          billing_email: normalizedEmail,
+          subscription_status: "inactive",
+          trial_started_at: null,
           created_at: createdAt,
         })
-        .select("id, name, niche, google_review_url, created_at")
+        .select(businessSelect)
         .single();
       if (businessError) {
         throw businessError;
@@ -450,14 +506,57 @@ function createSupabaseAdapter(clients) {
 
     async getBusinessById(businessId) {
       const row = await selectOne(
-        admin.from("businesses").select("id, name, niche, google_review_url, created_at").eq("id", businessId)
+        admin.from("businesses").select(businessSelect).eq("id", businessId)
       );
       return row ? mapBusiness(row) : null;
     },
 
+    async getBusinessByBillingCustomerId(billingCustomerId) {
+      const row =
+        (await selectOne(admin.from("businesses").select(businessSelect).eq("billing_customer_id", billingCustomerId))) ||
+        (await selectOne(admin.from("businesses").select(businessSelect).eq("stripe_customer_id", billingCustomerId)));
+      return row ? mapBusiness(row) : null;
+    },
+
+    async getBusinessByBillingSubscriptionId(billingSubscriptionId) {
+      const row = await selectOne(
+        admin.from("businesses").select(businessSelect).eq("billing_subscription_id", billingSubscriptionId)
+      );
+      if (row) {
+        return mapBusiness(row);
+      }
+      const legacyRow = await selectOne(
+        admin.from("businesses").select(businessSelect).eq("stripe_subscription_id", billingSubscriptionId)
+      );
+      return legacyRow ? mapBusiness(legacyRow) : null;
+    },
+
+    async updateBusinessBilling(businessId, payload) {
+      const { data, error } = await admin
+        .from("businesses")
+        .update({
+          billing_customer_id: payload.billingCustomerId ?? null,
+          billing_subscription_id: payload.billingSubscriptionId ?? null,
+          stripe_customer_id: payload.billingCustomerId ?? null,
+          stripe_subscription_id: payload.billingSubscriptionId ?? null,
+          billing_email: payload.billingEmail ?? null,
+          subscription_status: payload.subscriptionStatus ?? "inactive",
+          subscription_plan: payload.subscriptionPlan ?? null,
+          subscription_current_period_end: payload.subscriptionCurrentPeriodEnd ?? null,
+          trial_started_at: payload.trialStartedAt ?? null,
+        })
+        .eq("id", businessId)
+        .select(businessSelect)
+        .single();
+      if (error) {
+        throw error;
+      }
+      return mapBusiness(data);
+    },
+
     async getBootstrap(businessId) {
       const [{ data: businessRows, error: businessError }, { data: customerRows, error: customerError }, { data: reviewRequestRows, error: requestError }, { data: feedbackRows, error: feedbackError }] = await Promise.all([
-        admin.from("businesses").select("id, name, niche, google_review_url, created_at").eq("id", businessId),
+        admin.from("businesses").select(businessSelect).eq("id", businessId),
         admin.from("customers").select("id, business_id, name, channel, contact, service, created_at").eq("business_id", businessId).order("created_at", { ascending: false }),
         admin.from("review_requests").select("id, business_id, customer_id, public_token, public_token_expires_at, public_token_revoked_at, message, status, delivery_status, delivery_error, delivery_external_id, created_at, rating, feedback, route, submitted_at").eq("business_id", businessId).order("created_at", { ascending: false }),
         admin.from("feedback_events").select("id, review_request_id, business_id, customer_id, rating, feedback, route, created_at").eq("business_id", businessId).order("created_at", { ascending: false }),
@@ -692,6 +791,30 @@ function mapBusiness(row) {
     name: row.name,
     niche: row.niche,
     googleReviewUrl: row.google_review_url ?? row.googleReviewUrl,
+    billing: {
+      billingCustomerId:
+        row.billing_customer_id ?? row.billingCustomerId ?? row.stripe_customer_id ?? row.stripeCustomerId ?? null,
+      billingSubscriptionId:
+        row.billing_subscription_id ??
+        row.billingSubscriptionId ??
+        row.stripe_subscription_id ??
+        row.stripeSubscriptionId ??
+        null,
+      stripeCustomerId:
+        row.billing_customer_id ?? row.billingCustomerId ?? row.stripe_customer_id ?? row.stripeCustomerId ?? null,
+      stripeSubscriptionId:
+        row.billing_subscription_id ??
+        row.billingSubscriptionId ??
+        row.stripe_subscription_id ??
+        row.stripeSubscriptionId ??
+        null,
+      billingEmail: row.billing_email ?? row.billingEmail ?? null,
+      subscriptionStatus: row.subscription_status ?? row.subscriptionStatus ?? "inactive",
+      subscriptionPlan: row.subscription_plan ?? row.subscriptionPlan ?? null,
+      subscriptionCurrentPeriodEnd:
+        row.subscription_current_period_end ?? row.subscriptionCurrentPeriodEnd ?? null,
+      trialStartedAt: row.trial_started_at ?? row.trialStartedAt ?? null,
+    },
     createdAt: row.created_at ?? row.createdAt,
   };
 }

@@ -6,6 +6,7 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
     "check:supabase": "node scripts/check-supabase-config.js",
+    "check:billing": "node scripts/check-billing-config.js",
     "check:deploy": "node scripts/check-production-config.js"
   },
   "dependencies": {

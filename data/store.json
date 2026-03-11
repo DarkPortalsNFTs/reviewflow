@@ -5,6 +5,12 @@
       "name": "North Lane Studio",
       "niche": "Barbershop",
       "googleReviewUrl": "https://g.page/r/your-google-review-link",
+      "billingCustomerId": null,
+      "billingSubscriptionId": null,
+      "billingEmail": "reviewflow26@gmail.com",
+      "subscriptionStatus": "inactive",
+      "subscriptionPlan": null,
+      "subscriptionCurrentPeriodEnd": null,
       "createdAt": "2026-03-08T17:00:00.000Z"
     }
   ],
@@ -13,7 +19,7 @@
       "id": "usr_1",
       "businessId": "biz_1",
       "authUserId": "auth_local_1",
-      "email": "owner@northlane.test",
+      "email": "reviewflow26@gmail.com",
       "password": "demo1234",
       "fullName": "North Lane Owner",
       "createdAt": "2026-03-08T17:00:00.000Z"

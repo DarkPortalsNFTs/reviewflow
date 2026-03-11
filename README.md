@@ -2,8 +2,11 @@
 
 ReviewFlow is a local-business review routing app.
 
+Copyright (c) 2026 ReviewFlow Industries. All rights reserved.
+
 It lets an owner:
 - register and log in to a tenant-scoped dashboard
+- start a paid Stripe checkout for Starter, Growth, or onboarding
 - add customers
 - send branded review requests by SMS or email
 - route happy customers to a public review page
@@ -27,6 +30,7 @@ It lets an owner:
 - `scripts/check-supabase-config.js`: environment readiness checker
 - `scripts/check-production-config.js`: production deployment readiness checker
 - `SUPABASE_SETUP.md`: focused Supabase activation notes
+- `STRIPE_SETUP.md`: focused Stripe activation notes
 - `DEPLOYMENT.md`: deployment guide with Render steps
 - `render.yaml`: Render Blueprint config
 
@@ -47,12 +51,13 @@ Open:
 npm start
 npm run dev
 npm run check:supabase
+npm run check:billing
 npm run check:deploy
 ```
 
 ## Demo Login
 
-- Email: `owner@northlane.test`
+- Email: `reviewflow26@gmail.com`
 - Password: `demo1234`
 
 ## Environment
@@ -66,6 +71,11 @@ Required for real Supabase mode:
 - `SUPABASE_ANON_KEY`
 
 Optional integrations:
+- `STRIPE_SECRET_KEY`
+- `STRIPE_WEBHOOK_SECRET`
+- `STRIPE_PRICE_STARTER_MONTHLY`
+- `STRIPE_PRICE_GROWTH_MONTHLY`
+- `STRIPE_PRICE_ONBOARDING`
 - `TWILIO_ACCOUNT_SID`
 - `TWILIO_AUTH_TOKEN`
 - `TWILIO_FROM_NUMBER`
@@ -98,12 +108,14 @@ Setup steps:
 6. Run `npm run check:supabase`.
 
 See `SUPABASE_SETUP.md` for the focused checklist.
+See `STRIPE_SETUP.md` for the billing checklist.
 
 For hosting, see `DEPLOYMENT.md`. Render can import this repo directly through `render.yaml`.
 
 ## Features Implemented
 
 - owner registration and login
+- Stripe checkout and billing portal entry points
 - tenant-scoped customer CRUD
 - review request creation
 - public feedback links with token expiry
@@ -131,6 +143,7 @@ Useful checks:
 ```bash
 node --check server.js
 node --check app.js
+node --check billing.js
 node --check messenger.js
 node --check feedback.js
 npm run check:supabase
@@ -145,4 +158,5 @@ Missing required Supabase values by default:
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `SUPABASE_ANON_KEY`
 
+Real billing requires Stripe credentials and price IDs.
 Real delivery also requires Twilio and/or Resend credentials.

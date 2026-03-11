@@ -7,6 +7,7 @@ This app is ready to deploy as a single Node web service.
 - Web app and API served by the same Node process
 - Supabase for database mode
 - Resend and/or Twilio for live outbound delivery
+- Stripe for subscriptions and onboarding checkout
 - HTTPS domain set as `APP_BASE_URL`
 
 ## Required Environment Variables
@@ -20,6 +21,11 @@ These must be set in production:
 
 Recommended for live delivery:
 
+- `STRIPE_SECRET_KEY`
+- `STRIPE_WEBHOOK_SECRET`
+- `STRIPE_PRICE_STARTER_MONTHLY`
+- `STRIPE_PRICE_GROWTH_MONTHLY`
+- `STRIPE_PRICE_ONBOARDING`
 - `RESEND_API_KEY`
 - `RESEND_FROM_EMAIL`
 - `TWILIO_ACCOUNT_SID`
@@ -34,6 +40,7 @@ Run these locally before deploying:
 
 ```bash
 cd /home/security/reviewflow
+npm run check:billing
 npm run check:supabase
 npm run check:deploy
 node --check server.js
@@ -75,6 +82,7 @@ This repo includes [render.yaml](/home/security/reviewflow/render.yaml) so you c
 4. Keep the Docker runtime and health check path `/api/health`.
 5. Fill all `sync: false` env vars in the Render dashboard before the first deploy.
 6. After Render assigns the service URL, set `APP_BASE_URL` to that `https://...` value or to your custom domain.
+7. In Stripe, point a webhook endpoint at `/api/webhooks/stripe`.
 
 Required env vars on Render:
 
@@ -84,8 +92,13 @@ Required env vars on Render:
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `SUPABASE_ANON_KEY`
 
-Recommended for live delivery:
+Recommended for live billing and delivery:
 
+- `STRIPE_SECRET_KEY`
+- `STRIPE_WEBHOOK_SECRET`
+- `STRIPE_PRICE_STARTER_MONTHLY`
+- `STRIPE_PRICE_GROWTH_MONTHLY`
+- `STRIPE_PRICE_ONBOARDING`
 - `RESEND_API_KEY`
 - `RESEND_FROM_EMAIL`
 - `TWILIO_ACCOUNT_SID`
@@ -121,6 +134,7 @@ If your host supports Docker but not Render Blueprints:
 4. Test SMS and email delivery providers
 5. Test a low-rating private recovery alert
 6. Replace demo credentials in store review notes if you use the mobile app listing
+7. Add a Stripe webhook endpoint pointing at `/api/webhooks/stripe`
 
 ## Not Done Automatically
 

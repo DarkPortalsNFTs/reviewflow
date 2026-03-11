@@ -109,11 +109,26 @@ function renderLoaded() {
 
 function renderSubmitted(reviewRequest) {
   if (reviewRequest.route === "public") {
+    const reviewUrl = toSafeHttpUrl(state.business.googleReviewUrl);
+    if (!reviewUrl) {
+      els.status.innerHTML = `
+        <span class="result-pill public">Route: Google review</span>
+        <h3>Thanks for the strong feedback</h3>
+        <p class="subtle">The public review link is not available right now. Please contact the business directly.</p>
+      `;
+      return;
+    }
+
     els.status.innerHTML = `
       <span class="result-pill public">Route: Google review</span>
       <h3>Thanks for the strong feedback</h3>
-      <p class="subtle">Please continue to the public review page: ${state.business.googleReviewUrl}</p>
+      <p class="subtle">Please continue to the public review page to share this publicly.</p>
+      <a class="primary-button link-button" href="${escapeAttribute(reviewUrl)}" target="_blank" rel="noreferrer">Continue to Google review</a>
+      <p class="subtle">${escapeHtml(reviewUrl)}</p>
     `;
+    window.setTimeout(() => {
+      window.location.assign(reviewUrl);
+    }, 800);
     return;
   }
 
@@ -129,8 +144,8 @@ function renderUnavailable(title, message) {
   els.customerCopy.textContent = message;
   els.status.innerHTML = `
     <p class="eyebrow">Status</p>
-    <h3>${title}</h3>
-    <p class="subtle">${message}</p>
+    <h3>${escapeHtml(title)}</h3>
+    <p class="subtle">${escapeHtml(message)}</p>
   `;
 }
 
@@ -145,4 +160,29 @@ function formatDate(value) {
     dateStyle: "medium",
     timeStyle: "short",
   });
+}
+
+function toSafeHttpUrl(value) {
+  try {
+    const url = new URL(String(value || "").trim());
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return null;
+    }
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function escapeAttribute(value) {
+  return escapeHtml(value);
 }

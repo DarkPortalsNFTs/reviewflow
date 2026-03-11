@@ -8,6 +8,11 @@ const required = [
 ];
 
 const recommended = [
+  'STRIPE_SECRET_KEY',
+  'STRIPE_WEBHOOK_SECRET',
+  'STRIPE_PRICE_STARTER_MONTHLY',
+  'STRIPE_PRICE_GROWTH_MONTHLY',
+  'STRIPE_PRICE_ONBOARDING',
   'RESEND_API_KEY',
   'RESEND_FROM_EMAIL',
   'TWILIO_ACCOUNT_SID',
@@ -20,13 +25,72 @@ const missingRequired = required.filter((key) => !process.env[key]);
 const missingRecommended = recommended.filter((key) => !process.env[key]);
 const appBaseUrl = process.env.APP_BASE_URL || '';
 const warnings = [];
+const errors = [];
+
+function looksLikePlaceholder(value) {
+  const normalized = String(value || '').trim().toLowerCase();
+  if (!normalized) {
+    return false;
+  }
+  return (
+    /^<[^>]+>$/.test(normalized) ||
+    normalized.includes('your-') ||
+    normalized.includes('example') ||
+    normalized.includes('placeholder') ||
+    normalized.includes('replace-me') ||
+    normalized.includes('redacted') ||
+    normalized.includes('secret') ||
+    normalized === 'test' ||
+    normalized === 'changeme'
+  );
+}
 
 if (appBaseUrl && !/^https:\/\//.test(appBaseUrl)) {
-  warnings.push('APP_BASE_URL should use https in production');
+  errors.push('APP_BASE_URL should use https in production');
 }
 
 if (appBaseUrl.includes('localhost')) {
-  warnings.push('APP_BASE_URL should not point to localhost in production');
+  errors.push('APP_BASE_URL should not point to localhost in production');
+}
+
+required.forEach((key) => {
+  if (looksLikePlaceholder(process.env[key])) {
+    errors.push(`${key} still looks like a placeholder value`);
+  }
+});
+
+const configuredBillingVars = recommended
+  .filter((key) => key.startsWith('STRIPE_'))
+  .filter((key) => process.env[key]);
+
+configuredBillingVars.forEach((key) => {
+  const value = process.env[key];
+  if (looksLikePlaceholder(value)) {
+    errors.push(`${key} still looks like a placeholder value`);
+  }
+});
+
+if (
+  process.env.STRIPE_SECRET_KEY &&
+  !looksLikePlaceholder(process.env.STRIPE_SECRET_KEY) &&
+  !/^sk_/.test(process.env.STRIPE_SECRET_KEY)
+) {
+  errors.push('STRIPE_SECRET_KEY does not look like a Stripe secret key');
+}
+
+['STRIPE_PRICE_STARTER_MONTHLY', 'STRIPE_PRICE_GROWTH_MONTHLY', 'STRIPE_PRICE_ONBOARDING'].forEach((key) => {
+  const value = process.env[key];
+  if (value && !looksLikePlaceholder(value) && !/^price_/.test(value)) {
+    errors.push(`${key} does not look like a Stripe price ID`);
+  }
+});
+
+if (
+  process.env.STRIPE_WEBHOOK_SECRET &&
+  !looksLikePlaceholder(process.env.STRIPE_WEBHOOK_SECRET) &&
+  !/^whsec_/.test(process.env.STRIPE_WEBHOOK_SECRET)
+) {
+  errors.push('STRIPE_WEBHOOK_SECRET does not look like a Stripe webhook secret');
 }
 
 console.log('ReviewFlow production readiness');
@@ -45,8 +109,12 @@ if (missingRecommended.length) {
   console.log('Recommended vars: complete');
 }
 
+if (errors.length) {
+  errors.forEach((error) => console.log(`Error: ${error}`));
+}
+
 if (warnings.length) {
   warnings.forEach((warning) => console.log(`Warning: ${warning}`));
 }
 
-process.exit(missingRequired.length ? 1 : 0);
+process.exit(missingRequired.length || errors.length ? 1 : 0);

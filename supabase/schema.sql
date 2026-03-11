@@ -5,8 +5,27 @@ create table if not exists businesses (
   name text not null,
   niche text not null,
   google_review_url text not null,
+  billing_customer_id text unique,
+  billing_subscription_id text unique,
+  stripe_customer_id text unique,
+  stripe_subscription_id text unique,
+  billing_email text,
+  subscription_status text not null default 'inactive',
+  subscription_plan text,
+  subscription_current_period_end timestamptz,
+  trial_started_at timestamptz,
   created_at timestamptz not null default now()
 );
+
+alter table businesses add column if not exists billing_customer_id text;
+alter table businesses add column if not exists billing_subscription_id text;
+alter table businesses add column if not exists stripe_customer_id text;
+alter table businesses add column if not exists stripe_subscription_id text;
+alter table businesses add column if not exists billing_email text;
+alter table businesses add column if not exists subscription_status text not null default 'inactive';
+alter table businesses add column if not exists subscription_plan text;
+alter table businesses add column if not exists subscription_current_period_end timestamptz;
+alter table businesses add column if not exists trial_started_at timestamptz;
 
 create table if not exists users (
   id uuid primary key default gen_random_uuid(),
@@ -59,6 +78,10 @@ create table if not exists feedback_events (
 
 create index if not exists idx_users_business_id on users(business_id);
 create index if not exists idx_users_auth_user_id on users(auth_user_id);
+create unique index if not exists idx_businesses_billing_customer_id on businesses(billing_customer_id) where billing_customer_id is not null;
+create unique index if not exists idx_businesses_billing_subscription_id on businesses(billing_subscription_id) where billing_subscription_id is not null;
+create unique index if not exists idx_businesses_stripe_customer_id on businesses(stripe_customer_id) where stripe_customer_id is not null;
+create unique index if not exists idx_businesses_stripe_subscription_id on businesses(stripe_subscription_id) where stripe_subscription_id is not null;
 create index if not exists idx_customers_business_id on customers(business_id);
 create index if not exists idx_review_requests_business_id on review_requests(business_id);
 create index if not exists idx_review_requests_public_token on review_requests(public_token);

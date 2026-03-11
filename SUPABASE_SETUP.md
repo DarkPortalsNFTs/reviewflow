@@ -14,6 +14,7 @@
 7. Open `/` and confirm the runtime label shows `DB: supabase` and `Supabase: ready`.
 8. Run `npm run check:supabase` to verify required env vars are present before deploying.
 9. Use the dashboard `Test delivery` panel to validate branded outbound messages after adding provider keys.
+10. If billing is enabled, also complete `STRIPE_SETUP.md` so paid plan checkout can go live.
 
 Notes:
 - The app automatically uses local JSON fallback when any required Supabase env var is missing.

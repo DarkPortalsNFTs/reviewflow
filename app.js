@@ -28,10 +28,12 @@ const els = {
   metricCardTemplate: document.querySelector("#metric-card-template"),
   registerForm: document.querySelector("#register-form"),
   loginForm: document.querySelector("#login-form"),
+  demoButton: document.querySelector("#demo-button"),
   logoutButton: document.querySelector("#logout-button"),
   authStatus: document.querySelector("#auth-status"),
   billingStatus: document.querySelector("#billing-status"),
   billingPortalButton: document.querySelector("#billing-portal-button"),
+  startTrialButton: document.querySelector("#start-trial-button"),
   runtimeMode: document.querySelector("#runtime-mode"),
   setupReadiness: document.querySelector("#setup-readiness"),
 };
@@ -71,7 +73,7 @@ async function loadConfig() {
     `Auth: ${state.config.authMode}`,
     `Tokens: ${state.config.tokenHours}h`,
     `Supabase: ${state.config.supabaseConfigured ? "ready" : "pending"}`,
-    `Billing: ${state.config.billing?.enabled ? "stripe" : "off"}`,
+    `Billing: ${state.config.billing?.enabled ? state.config.billing?.provider || "on" : "off"}`,
   ];
   els.runtimeMode.textContent = deliveryLabels.join(" • ");
 }
@@ -118,6 +120,29 @@ function bindScrollButtons() {
 }
 
 function bindPlanButtons() {
+  els.startTrialButton?.addEventListener("click", async () => {
+    if (!state.session) {
+      document.getElementById("auth")?.scrollIntoView({ behavior: "smooth" });
+      renderBillingStatus("Sign in first to start your 14-day free trial.");
+      return;
+    }
+
+    try {
+      els.startTrialButton.disabled = true;
+      const payload = await postJson("/api/billing/start-trial", {}, { auth: true });
+      state.business = {
+        ...state.business,
+        billing: payload.billing,
+      };
+      renderSession();
+      renderBillingStatus("Your 14-day free trial is active.");
+    } catch (error) {
+      renderBillingStatus(error.message || "Unable to start free trial.");
+    } finally {
+      els.startTrialButton.disabled = hasUsedTrial(state.business?.billing);
+    }
+  });
+
   document.querySelectorAll("[data-plan]").forEach((button) => {
     button.addEventListener("click", async () => {
       const planCode = button.dataset.plan;
@@ -147,46 +172,76 @@ function bindPlanButtons() {
 function bindForms() {
   els.registerForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const payload = await postJson("/api/auth/register", {
-      businessName: form.get("businessName").toString().trim(),
-      niche: form.get("niche").toString().trim(),
-      googleReviewUrl: form.get("googleReviewUrl").toString().trim(),
-      fullName: form.get("fullName").toString().trim(),
-      email: form.get("email").toString().trim(),
-      password: form.get("password").toString(),
-    });
+    try {
+      renderAuthMessage("Working on your registration...");
+      const form = new FormData(event.currentTarget);
+      const payload = await postJson("/api/auth/register", {
+        businessName: form.get("businessName").toString().trim(),
+        niche: form.get("niche").toString().trim(),
+        googleReviewUrl: form.get("googleReviewUrl").toString().trim(),
+        fullName: form.get("fullName").toString().trim(),
+        email: form.get("email").toString().trim(),
+        password: form.get("password").toString(),
+      });
 
-    saveAuth({ accessToken: payload.accessToken, refreshToken: payload.refreshToken });
-    state.session = payload.user;
-    state.business = payload.business;
-    renderSession();
-    await refreshState();
-    event.currentTarget.reset();
+      saveAuth({ accessToken: payload.accessToken, refreshToken: payload.refreshToken, isDemo: false });
+      state.session = payload.user;
+      state.business = payload.business;
+      renderSession();
+      await refreshState();
+      event.currentTarget.reset();
+    } catch (error) {
+      renderAuthMessage(error.message || "Unable to create account.");
+    }
   });
 
   els.loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const payload = await postJson("/api/auth/login", {
-      email: form.get("email").toString().trim(),
-      password: form.get("password").toString(),
-    });
+    try {
+      renderAuthMessage("Signing you in...");
+      const form = new FormData(event.currentTarget);
+      const payload = await postJson("/api/auth/login", {
+        email: form.get("email").toString().trim(),
+        password: form.get("password").toString(),
+      });
 
-    saveAuth({ accessToken: payload.accessToken, refreshToken: payload.refreshToken });
-    state.session = payload.user;
-    state.business = payload.business;
-    renderSession();
-    await refreshState();
+      saveAuth({ accessToken: payload.accessToken, refreshToken: payload.refreshToken, isDemo: false });
+      state.session = payload.user;
+      state.business = payload.business;
+      renderSession();
+      await refreshState();
+    } catch (error) {
+      renderAuthMessage(error.message || "Unable to sign in.");
+    }
+  });
+
+  els.demoButton?.addEventListener("click", async () => {
+    try {
+      renderAuthMessage("Opening the demo workspace...");
+      els.demoButton.disabled = true;
+      const payload = await postJson("/api/auth/demo", {});
+      saveAuth({ accessToken: payload.accessToken, refreshToken: payload.refreshToken, isDemo: true });
+      state.session = payload.user;
+      state.business = payload.business;
+      renderSession();
+      await refreshState();
+    } catch (error) {
+      renderAuthMessage(error.message || "Unable to open the demo.");
+    } finally {
+      els.demoButton.disabled = false;
+    }
   });
 
   els.logoutButton.addEventListener("click", async () => {
-    await postJson("/api/auth/logout", {}, { auth: true, allowEmpty: true });
-    saveAuth(null);
-    state.session = null;
-    state.business = null;
-    renderSession();
-    renderSignedOutState();
+    try {
+      await postJson("/api/auth/logout", {}, { auth: true, allowEmpty: true });
+    } finally {
+      saveAuth(null);
+      state.session = null;
+      state.business = null;
+      renderSession();
+      renderSignedOutState();
+    }
   });
 
   els.billingPortalButton.addEventListener("click", async () => {
@@ -318,10 +373,13 @@ function renderSession() {
 
   els.authStatus.innerHTML = `
     <p class="eyebrow">Session</p>
-    <h3>${escapeHtml(state.session.fullName)}</h3>
+    <h3>${escapeHtml(state.session.fullName)}${state.auth?.isDemo ? ' <span class="demo-badge">Demo mode</span>' : ""}</h3>
     <p class="subtle">${escapeHtml(state.session.email)} • ${escapeHtml(state.business.name)} • ${escapeHtml(state.business.niche)}</p>
   `;
-  els.billingPortalButton.disabled = !state.business.billing?.stripeCustomerId;
+  els.billingPortalButton.disabled = !state.business.billing?.billingCustomerId;
+  if (els.startTrialButton) {
+    els.startTrialButton.disabled = hasUsedTrial(state.business.billing);
+  }
 }
 
 function renderBillingStatus(message) {
@@ -349,7 +407,9 @@ function renderBillingStatus(message) {
   const status = billing?.subscriptionStatus || "inactive";
   const plan = billing?.subscriptionPlan ? formatPlanName(billing.subscriptionPlan) : "No subscription linked yet";
   const periodEnd = billing?.subscriptionCurrentPeriodEnd
-    ? `Renews or ends ${formatDate(billing.subscriptionCurrentPeriodEnd)}`
+    ? status === "trialing"
+      ? `Trial ends ${formatDate(billing.subscriptionCurrentPeriodEnd)}`
+      : `Renews or ends ${formatDate(billing.subscriptionCurrentPeriodEnd)}`
     : "No renewal date available yet";
   const checkoutCopy =
     checkoutStatus === "success"
@@ -364,6 +424,10 @@ function renderBillingStatus(message) {
     <p class="subtle">${escapeHtml(plan)}</p>
     <p class="subtle">${escapeHtml(checkoutCopy)}</p>
   `;
+}
+
+function hasUsedTrial(billing) {
+  return Boolean(billing?.trialStartedAt);
 }
 
 function renderSignedOutState() {
@@ -381,6 +445,14 @@ function renderSignedOutState() {
   els.requestPreview.innerHTML = "<p>Sign in to preview outbound review requests.</p>";
   renderSetupReadiness();
   renderBillingStatus();
+}
+
+function renderAuthMessage(message) {
+  els.authStatus.innerHTML = `
+    <p class="eyebrow">Session</p>
+    <h3>Authentication</h3>
+    <p class="subtle">${escapeHtml(message)}</p>
+  `;
 }
 
 function renderMetrics() {
@@ -641,6 +713,9 @@ function capitalize(value) {
 }
 
 function formatPlanName(value) {
+  if (value === "starter_trial") {
+    return "Starter free trial";
+  }
   return value
     .split(/[_-]+/)
     .map((part) => capitalize(part))
